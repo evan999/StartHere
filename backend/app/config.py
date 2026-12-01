@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     max_file_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 20
     rate_limit_per_hour: int = 60
+    rate_limit_burst_per_minute: int = 15
 
     @field_validator(
         "llm_provider",
@@ -93,11 +94,11 @@ class Settings(BaseSettings):
             raise ValueError("limits must be greater than zero")
         return value
 
-    @field_validator("rate_limit_per_hour")
+    @field_validator("rate_limit_per_hour", "rate_limit_burst_per_minute")
     @classmethod
     def _non_negative_rate_limit(cls, value: int) -> int:
         if value < 0:
-            raise ValueError("RATE_LIMIT_PER_HOUR must be zero or greater")
+            raise ValueError("Rate limit settings must be zero or greater")
         return value
 
     @property
