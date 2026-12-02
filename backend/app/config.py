@@ -56,6 +56,7 @@ class Settings(BaseSettings):
     max_file_bytes: int = 10 * 1024 * 1024
     max_pdf_pages: int = 20
     rate_limit_per_hour: int = 60
+    rate_limit_burst_per_minute: int = 15
 
     @field_validator(
         "llm_provider",
@@ -129,6 +130,14 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @field_validator("rate_limit_burst_per_minute")
+    @classmethod
+    def _non_negative_rate_limit_burst_per_minute(cls, value: int) -> int:
+        if value < 0:
+            raise ValueError("RATE_LIMIT_BURST_PER_MINUTE must be zero or greater")
+        return value
+
 
 
 @lru_cache

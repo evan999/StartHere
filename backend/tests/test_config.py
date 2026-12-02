@@ -2,6 +2,11 @@ from __future__ import annotations
 
 from app.config import Settings
 
+import pytest
+from pydantic import ValidationError
+
+
+
 
 def test_provider_prefix_is_added_when_missing() -> None:
     settings = Settings(
@@ -69,3 +74,50 @@ def test_cors_origins_are_split_and_trimmed() -> None:
     )
 
     assert settings.cors_origins == ["http://localhost:3000", "https://app.example.com"]
+
+# Bottom test cases
+@pytest.mark.parametrize(
+    "field_name",
+    ["max_text_chars", "max_file_bytes", "max_pdf_pages"],
+)
+def test_non_positive_resource_limits_raise_validation_error(field_name: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **{field_name: 0})
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **{field_name: -5})
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    ["max_text_chars", "max_file_bytes", "max_pdf_pages"],
+)
+def test_positive_limits_raise_validation_error(field_name: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **{field_name: 0})
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, **{field_name: -1})
+
+
+def test_rate_limit_per_hour_allows_zero_and_rejects_negative() -> None:
+    zero_limit = Settings(_env_file=None, rate_limit_per_hour=0)
+    assert zero_limit.rate_limit_per_hour == 0
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, rate_limit_per_hour=-1)
+
+
+def test_rate_limit_burst_defaults_and_overrides(monkeypatch) -> None:
+    default_settings = Settings(_env_file=None)
+    assert default_settings.rate_limit_burst_per_minute == 15
+
+    monkeypatch.setenv("RATE_LIMIT_BURST_PER_MINUTE", "30")
+    override_settings = Settings(_env_file=None)
+    assert override_settings.rate_limit_burst_per_minute == 30
+
+
+def test_negative_rate_limit_burst_raises_validation_error() -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, rate_limit_burst_per_minute=-1)
+
