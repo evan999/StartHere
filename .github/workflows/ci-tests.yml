@@ -36,7 +36,7 @@ jobs:
     
     bun-tests:
         name: Frontend & Scripts Bun Tests
-        runs-on: unbuntu-latest
+        runs-on: ubuntu-latest
 
         steps:
             - name: Checkout repository
@@ -52,5 +52,5 @@ jobs:
 
             - name: Run Bun test suite
               run: bun test
-              
+
             
